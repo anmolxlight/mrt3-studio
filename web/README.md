@@ -8,6 +8,16 @@ A Next.js 15 (App Router, TypeScript, Tailwind v4) frontend for Google's Magenta
 - **Jam to a track**: Upload a track; it plays locally and streams to the model at real-time pace. The local track is delayed by the measured end-to-end lag so the accompaniment lines up. No headphones needed.
 - **Render a file**: Upload audio, send as fast as possible, then play input / accompaniment / mix with balance slider and WAV downloads. Shows render speed (× real time).
 
+## Hum to instrument
+
+The first tab. It runs fully in the browser and does not need the GPU, so it works while the GPU wakes up. Record up to 30 s from the mic or choose a file, and it plays the same melody on a sampled instrument.
+
+- Transcription: `@spotify/basic-pitch` (TF.js). The model is served from `public/basic-pitch/`. Input is resampled to 22050 Hz mono.
+- Cleanup (`lib/hum.ts`): keep one note at a time, join same-pitch runs, then split them where the loudness dips (a sung repeat), so vibrato does not cut notes in two. Drop notes under the min length.
+- Controls: instrument (13, from `smplr`), octave, transpose, sensitivity (onset threshold), min note length, snap to the detected key (Krumhansl).
+- Export: instrument WAV (rendered offline, same length as the input) and MIDI (`@tonejs/midi`). "Add a band with MRT3" loads the WAV into Render a file.
+- Check: `node scripts/hum-e2e.mjs` with the app on port 3311. It uploads `/tmp/hum.wav` (written by `backend/hum_test.py`), checks the notes, WAV and MIDI for Grand piano and Violin, and saves `screens/hum-*.png`.
+
 ## Backend
 
 The backend runs on Modal at `https://anmolxlight--mrt3-studio-studio-web.us-east.modal.run` (configurable via `NEXT_PUBLIC_MRT_URL`). It scales to zero; the first request after idle wakes an A100 and loads the 9.5 GB model (about 30 s). Only one streaming session per GPU at a time, capped at 15 minutes.

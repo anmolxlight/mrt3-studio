@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@ui-sdk/react/dialog";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
@@ -20,14 +21,18 @@ import {
   Play,
   Stop,
   Waveform,
+  Waves,
   X,
 } from "@phosphor-icons/react";
 import { Engine, MRT_URL, encodeWav, telemetry, type Config, type ConnState } from "@/lib/engine";
-import { Controls, DEFAULTS, Knob, type Preset } from "./Controls";
+import { Controls, DEFAULTS, FilePick, Knob, dl, type Preset } from "./Controls";
 import { Scope, Telemetry } from "./Visuals";
 
+// ponytail: lazy so TF.js and the samplers only load in the browser
+const Hum = dynamic(() => import("./Hum"), { ssr: false, loading: () => <p className="text-[12px] text-muted">Loading</p> });
+
 type Health = { phase: "waking" | "ready" | "error"; gpu?: string; busy?: boolean; msg?: string };
-type Tab = "live" | "jam" | "render";
+type Tab = "hum" | "live" | "jam" | "render";
 type RenderResult = { input: AudioBuffer; output: AudioBuffer; speed: number; wall: number; rms: number; name: string };
 
 function useHealth() {
@@ -57,33 +62,12 @@ function useHealth() {
   return { h, elapsed, presets, check, setH };
 }
 
-function FilePick({ label, onFile, name }: { label: string; onFile: (f: File) => void; name?: string }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <label className="btn shrink-0 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
-        <FileAudio size={14} aria-hidden="true" />
-        {label}
-        <input type="file" accept="audio/*" className="sr-only" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-      </label>
-      <span className="num truncate text-[12px] text-muted">{name ?? "No file chosen"}</span>
-    </div>
-  );
-}
-
-const dl = (blob: Blob, name: string) => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
-
 export default function Studio() {
   const { h, elapsed, presets, check } = useHealth();
   const [engine, setEngine] = useState<Engine | null>(null);
   const [conn, setConn] = useState<ConnState>("idle");
   const [connMsg, setConnMsg] = useState("");
-  const [tab, setTab] = useState<Tab>("live");
+  const [tab, setTab] = useState<Tab>("hum");
   const [cfg, setCfgState] = useState<Config>({ style: { preset: "70s Funk" }, role: null, ...DEFAULTS });
   const [lastConfigured, setLastConfigured] = useState("");
   const [outVol, setOutVol] = useState(1);
@@ -241,6 +225,12 @@ export default function Studio() {
     setPlaying(true);
   };
 
+  const loadRenderFile = (name: string, buf: AudioBuffer) => {
+    setRenderFile({ name, buf });
+    setResult(null);
+    setProgress(0);
+  };
+
   const runRender = async () => {
     if (!renderFile || !engine) return;
     stopPlayback();
@@ -312,6 +302,9 @@ export default function Studio() {
         <main className="flex min-w-0 flex-col gap-4">
           <Tabs value={tab} onValueChange={(v) => v && !active && setTab(v as Tab)} className="rounded-lg border border-line bg-panel">
             <TabsList aria-label="Mode" className="px-2">
+              <TabsTab value="hum" disabled={active && tab !== "hum"}>
+                <Waves size={14} aria-hidden="true" /> Hum to instrument
+              </TabsTab>
               <TabsTab value="live" disabled={active && tab !== "live"}>
                 <Microphone size={14} aria-hidden="true" /> Live
               </TabsTab>
@@ -322,6 +315,13 @@ export default function Studio() {
                 <FileAudio size={14} aria-hidden="true" /> Render a file
               </TabsTab>
             </TabsList>
+
+            <TabsPanel value="hum" className="p-4">
+              <Hum engine={engine} deviceId={deviceId} onBand={(name, buf) => {
+                loadRenderFile(name, buf);
+                setTab("render");
+              }} />
+            </TabsPanel>
 
             <TabsPanel value="live" className="flex flex-col gap-4 p-4">
               <p className="flex items-start gap-2 rounded-md border border-line px-3 py-2 text-[12px] text-muted">
@@ -395,9 +395,7 @@ export default function Studio() {
                 name={renderFile?.name}
                 onFile={async (f) => {
                   try {
-                    setRenderFile({ name: f.name, buf: await engine!.decode(f) });
-                    setResult(null);
-                    setProgress(0);
+                    loadRenderFile(f.name, await engine!.decode(f));
                   } catch {
                     setConnMsg("Could not decode that file.");
                     setConn("error");

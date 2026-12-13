@@ -85,6 +85,8 @@ body {
   display: flex;
   gap: 0.25rem;
   border-bottom: 1px solid var(--color-line);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 [data-slot="tabs-tab"] {
   display: inline-flex;
@@ -95,6 +97,8 @@ body {
   border-bottom: 2px solid transparent;
   color: var(--color-muted);
   font-size: 13px;
+  white-space: nowrap;
+  flex: none;
 }
 [data-slot="tabs-tab"]:hover {
   color: var(--color-fg);

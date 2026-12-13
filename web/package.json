@@ -10,12 +10,15 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
+    "@spotify/basic-pitch": "^1.0.1",
+    "@tonejs/midi": "^2.0.28",
     "@ui-sdk/core": "^0.1.0-beta.25",
     "@ui-sdk/react": "^0.1.0-beta.25",
     "geist": "^1.10.0",
     "next": "15.5.29",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "smplr": "^1.3.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

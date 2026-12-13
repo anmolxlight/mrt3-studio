@@ -7,7 +7,7 @@ import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/react/select";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from "@ui-sdk/react/slider";
-import { ArrowCounterClockwise, CaretDown, UploadSimple } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, CaretDown, FileAudio, UploadSimple } from "@phosphor-icons/react";
 import { MRT_URL, type Config } from "@/lib/engine";
 
 export const DEFAULTS = { temperature: 1.0, top_k: 30, cfg_style: 1.4, cfg_audio: 0.6, cfg_role: 3.6 };
@@ -51,6 +51,27 @@ export function Knob(p: {
     </Field>
   );
 }
+
+export function FilePick({ label, onFile, name }: { label: string; onFile: (f: File) => void; name?: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <label className="btn shrink-0 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+        <FileAudio size={14} aria-hidden="true" />
+        {label}
+        <input type="file" accept="audio/*" className="sr-only" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+      </label>
+      <span className="num truncate text-[12px] text-muted">{name ?? "No file chosen"}</span>
+    </div>
+  );
+}
+
+export const dl = (blob: Blob, name: string) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
 
 export function Controls({ cfg, setCfg, presets }: { cfg: Config; setCfg: (c: Partial<Config>) => void; presets: Preset[] }) {
   const [source, setSource] = useState<Source>("preset");
