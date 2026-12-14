@@ -18,9 +18,11 @@ The chat assistant (Claude Opus here) only did two things: wrote the scripts and
 | Make notes, fix tuning, pick octave | Plain Python math | No | Yes |
 | Piano, guitar, bass sound | Free recorded samples downloaded from GitHub | No | Yes |
 | Flute, trumpet sound | Math (stacked sine waves), fixed random seed | No | Yes |
-| Add a band part (bass, drums) | Magenta RealTime 3 (MRT3) model on a Modal GPU, fixed seed 0 | No AI key. Only a Modal account to host the GPU | Yes |
+| Add a band part (bass, drums) | Magenta RealTime 3 (MRT3) model on a Modal GPU, fixed seed 0 | No AI key. Only a Modal account to host the GPU | Yes, apart from tiny GPU rounding you cannot hear |
 
-**Tested:** I ran every step twice on the same input and compared the files. The two runs were byte for byte identical for trumpet, piano, bass guitar, and the MRT3 bass (the MRT3 sample difference was 0.0).
+**Tested:**
+- The CPU steps (trumpet, piano, guitar, bass guitar) were byte for byte identical on every run.
+- MRT3 on the GPU gave byte-identical files on most runs, including a run done by a different assistant (Groq gpt-oss-120b). Once, right after the GPU started up, the file differed by at most 10 out of 32767 per sample. That is 78 dB quieter than the music, so nobody can hear it. It comes from tiny rounding differences in GPU math, not from the assistant or the API key.
 
 If you give these steps to a different chat assistant, it should get the same audio, as long as it runs these scripts with the same settings. A different assistant that writes its own new code will get different results, so point it at these scripts.
 
