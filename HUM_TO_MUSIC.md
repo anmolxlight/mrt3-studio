@@ -147,6 +147,7 @@ Use this for piano, guitar and bass.
 |---|---|
 | Piano, guitar | `0` (no change) |
 | Bass guitar | `-1` (clear on phone speakers) or `-2` (deep, for good speakers) |
+| Xylophone | `+1`, plus `ROLL=10` (see below) |
 | Low hum (around E2) on piano or flute | `+2` |
 
 ### Step 6A. Play each note with a real recording
@@ -157,6 +158,7 @@ Use this for piano, guitar and bass.
 - Each note plays for as long as you hummed it, plus a 0.35 s fade at the end.
 - Loudness follows how loud you hummed that note.
 - Downloaded samples are kept in `~/.cache/splendid-piano/`.
+- `ROLL=10` (optional): for instruments that die out fast, like xylophone (0.17 s) and marimba. Notes longer than 0.5 s are struck again 10 times a second, like a real player does. Without it, long held notes become silence.
 
 ### Commands
 

@@ -78,6 +78,7 @@ notes = [n for k, n in enumerate(notes)
          if not (0 < k < len(notes) - 1 and abs(n[0] - notes[k - 1][0]) > 10 and abs(n[0] - notes[k + 1][0]) > 10)]
 # plucked instruments: glide/wobble blips become audible fumbles, so drop them and re-join split notes
 MIN = float(__import__("os").environ.get("MIN_NOTE", "0"))          # e.g. 0.15 for bass
+ROLL = float(__import__("os").environ.get("ROLL", "0"))             # e.g. 10 for xylophone
 if MIN:
     notes = [n for n in notes if n[2] - n[1] >= MIN]
     merged = []
@@ -100,6 +101,13 @@ for p, t0, t1 in notes:
     env[-rel:] = np.linspace(1, 0, rel)
     vel = 0.55 + 0.45 * float(np.clip(rms[int(t0 * SR / HOP):int(t1 * SR / HOP)].mean() / (rms.max() + 1e-9) * 1.6, 0, 1))
     out[a:a + hold] += vel * s[:hold] * env[:, None]
+    # ROLL=<hits/s>: short-decay instruments (xylophone, marimba) re-strike notes longer than 0.5 s, like a real player
+    if ROLL and t1 - t0 > 0.5:
+        for k, t in enumerate(np.arange(t0 + 1 / ROLL, t1 - 0.05, 1 / ROLL)):
+            r = int(t * SR)
+            n = min(len(s), int(0.35 * SR), len(out) - r)
+            accent = 0.8 if k % 2 else 0.7                       # alternate mallets, slightly softer than the first hit
+            out[r:r + n] += accent * vel * s[:n] * np.linspace(1, 0, n)[:, None] ** 0.5
 out = out[: len(y) + SR]
 out = out / (np.abs(out).max() + 1e-9) * 0.85
 sf.write(dst, out, SR)
